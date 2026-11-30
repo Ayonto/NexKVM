@@ -136,10 +136,18 @@ internal sealed class ArrangementView : Control
     protected override void OnPaint(PaintEventArgs e)
     {
         var g = e.Graphics;
-        Color back = Parent?.BackColor ?? Theme.Surface;
-        g.Clear(back);
+        g.Clear(Theme.Diagram);
+        float s = S, radius = 4 * s;
+        using (var grid = new SolidBrush(Theme.Grid))
+        {
+            float step = 12 * s;
+            for (float x = (Width / 2f) % step; x < Width; x += step)
+                for (float y = (Height / 2f) % step; y < Height; y += step)
+                    g.FillRectangle(grid, x, y, s, s);
+        }
+        using (var frame = new Pen(Focused && ShowFocusCues ? Theme.Focus : Theme.Grid))
+            g.DrawRectangle(frame, 0, 0, Width - 1, Height - 1);
         g.SmoothingMode = SmoothingMode.AntiAlias;
-        float s = S, radius = 8 * s;
         Color accent = Enabled ? Theme.Accent : Theme.BorderStrong;
         TargetSide shown = _dragging ? _dropSide : _side;
 
@@ -148,14 +156,14 @@ internal sealed class ArrangementView : Control
         {
             if (side == shown) continue;
             using var path = Theme.RoundRect(RectangleF.Inflate(Slot(side), -0.5f, -0.5f), radius);
-            using var pen = new Pen(Theme.Border, 1f) { DashStyle = DashStyle.Dash };
+            using var pen = new Pen(Theme.Guide, s) { DashStyle = DashStyle.Dash };
             g.DrawPath(pen, path);
         }
 
         // This PC.
         var host = Host;
-        Theme.FillRound(g, host, radius, Theme.Field, Theme.BorderStrong, 1.5f * s);
-        DrawLabel(g, host, "This PC", Enabled ? Theme.Text : Theme.Muted);
+        Theme.FillRound(g, host, radius, Enabled ? Theme.Text : Theme.Muted);
+        DrawLabel(g, host, "This PC", Theme.OnDark);
 
         // The edge the pointer crosses.
         using (var edge = new Pen(accent, 3 * s) { StartCap = LineCap.Round, EndCap = LineCap.Round })
@@ -178,12 +186,12 @@ internal sealed class ArrangementView : Control
             using var pen = new Pen(accent, 1.5f * s) { DashStyle = DashStyle.Dash };
             g.DrawPath(pen, path);
             var r = new RectangleF(_dragCentre.X - docked.Width / 2, _dragCentre.Y - docked.Height / 2, docked.Width, docked.Height);
-            Theme.FillRound(g, r, radius, Theme.Blend(back, accent, 0.45f), accent, 1.5f * s);
-            DrawLabel(g, r, "Receiver", Color.White);
+            Theme.FillRound(g, r, radius, accent, Theme.Focus, 1.5f * s);
+            DrawLabel(g, r, "Receiver", Theme.Text);
         }
         else
         {
-            Theme.FillRound(g, docked, radius, Theme.Blend(back, accent, 0.22f), accent, 1.5f * s);
+            Theme.FillRound(g, docked, radius, Enabled ? accent : Theme.Grid);
             DrawLabel(g, docked, "Receiver", Enabled ? Theme.Text : Theme.Muted);
         }
     }

@@ -1,4 +1,5 @@
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Net;
 using System.Windows.Forms;
 
@@ -69,32 +70,32 @@ internal sealed class MainForm : Form
         Controls.Add(_pill);
 
         // Left column.
-        Place(_cardMode, this, 24, 92, 400, 126);
-        Place(_role, _cardMode, 20, 46, 360, 38);
-        Place(_roleHint, _cardMode, 17, 94, 360, 20);
+        Place(_cardMode, this, 24, 100, 400, 132);
+        Place(_role, _cardMode, 20, 40, 360, 36);
+        Place(_roleHint, _cardMode, 17, 83, 366, 42);
 
-        Place(_cardConn, this, 24, 230, 400, 150);
-        Place(_lblAddr, _cardConn, 17, 44, 250, 20);
-        Place(_lblPort, _cardConn, 279, 44, 98, 20);
-        Place(_txtIp, _cardConn, 20, 68, 250, 36);
-        Place(_txtMyIp, _cardConn, 20, 68, 180, 36);
-        Place(_btnCopy, _cardConn, 208, 68, 62, 36);
-        Place(_txtPort, _cardConn, 282, 68, 98, 36);
-        Place(_connHint, _cardConn, 17, 116, 360, 20);
+        Place(_cardConn, this, 24, 244, 400, 150);
+        Place(_lblAddr, _cardConn, 17, 40, 250, 20);
+        Place(_lblPort, _cardConn, 279, 40, 98, 20);
+        Place(_txtIp, _cardConn, 20, 61, 250, 36);
+        Place(_txtMyIp, _cardConn, 20, 61, 180, 36);
+        Place(_btnCopy, _cardConn, 208, 61, 62, 36);
+        Place(_txtPort, _cardConn, 282, 61, 98, 36);
+        Place(_connHint, _cardConn, 17, 104, 366, 40);
 
-        Place(_cardOptions, this, 24, 392, 400, 92);
-        Place(_clip, _cardOptions, 20, 48, 360, 28);
+        Place(_cardOptions, this, 24, 406, 400, 82);
+        Place(_clip, _cardOptions, 20, 41, 360, 28);
 
         Place(_btnRun, this, 24, 500, 400, 46);
         Place(_footer, this, 21, 558, 400, 40);
 
         // Right column.
-        Place(_cardArrange, this, 440, 92, 456, 288);
-        Place(_arrangeHint, _cardArrange, 17, 40, 416, 20);
-        Place(_arrange, _cardArrange, 20, 66, 416, 210);
+        Place(_cardArrange, this, 440, 100, 456, 294);
+        Place(_arrangeHint, _cardArrange, 17, 40, 426, 26);
+        Place(_arrange, _cardArrange, 16, 66, 424, 214);
 
-        Place(_cardActivity, this, 440, 392, 456, 206);
-        Place(_log, _cardActivity, 20, 46, 424, 146);
+        Place(_cardActivity, this, 440, 406, 456, 192);
+        Place(_log, _cardActivity, 20, 43, 416, 135);
 
         _lblPort.Text = "Port";
         _arrangeHint.Text = "Drag the receiver to the side of this PC where it sits.";
@@ -112,7 +113,6 @@ internal sealed class MainForm : Form
             await Task.Delay(1200);
             _btnCopy.Text = "Copy";
         };
-        _log.HandleCreated += (_, _) => Theme.DarkScrollbars(_log);
 
         LayoutUi();
     }
@@ -135,10 +135,10 @@ internal sealed class MainForm : Form
 
         if (!IsHost)   // no arrangement to show on a receiver: the activity log takes the column
         {
-            _cardActivity.Bounds = R(440, 92, 456, 506);
-            _log.Bounds = R(20, 46, 424, 446);
+            _cardActivity.Bounds = R(440, 100, 456, 498);
+            _log.Bounds = R(20, 43, 416, 441);
         }
-        _pill.Bounds = R(746, 28, 150, 30);
+        _pill.Bounds = R(746, 25, 150, 30);
         ShowStatus(_status);
         Invalidate();
     }
@@ -166,12 +166,14 @@ internal sealed class MainForm : Form
         float s = DeviceDpi / 96f;
         var g = e.Graphics;
         const TextFormatFlags flags = TextFormatFlags.NoPadding;
-        int x = (int)(24 * s), y = (int)(14 * s);
-        TextRenderer.DrawText(g, "Nex", Theme.Brand, new Point(x, y), Theme.Text, flags);
-        x += TextRenderer.MeasureText(g, "Nex", Theme.Brand, Size.Empty, flags).Width;
-        TextRenderer.DrawText(g, "KVM", Theme.Brand, new Point(x, y), Theme.Accent, flags);
+        using (var header = new SolidBrush(Theme.Text))
+            g.FillRectangle(header, 0, 0, ClientSize.Width, (int)(80 * s));
+        g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+        g.DrawImage(Theme.BrandMark, new RectangleF(20 * s, 10 * s, 60 * s, 60 * s));
+        TextRenderer.DrawText(g, "NexKVM", Theme.Brand,
+            new Point((int)(91 * s), (int)(8 * s)), Theme.OnDark, flags);
         TextRenderer.DrawText(g, "Mouse and keyboard sharing over your local network", Theme.Body,
-            new Point((int)(25 * s), (int)(54 * s)), Theme.Muted, flags);
+            new Point((int)(92 * s), (int)(48 * s)), Theme.MutedOnDark, flags);
     }
 
     // ---------------- role / state ----------------
@@ -292,7 +294,7 @@ internal sealed class MainForm : Form
             EngineStatus.Connecting => ("Connecting", Theme.Warning),
             EngineStatus.Connected => ("Connected", Theme.Success),
             EngineStatus.Controlling => ("Controlling receiver", Theme.Accent),
-            _ => ("Not running", Theme.Muted),
+            _ => ("Not running", Theme.MutedOnDark),
         };
         _pill.Set(text, color);
     }

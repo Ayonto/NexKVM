@@ -18,12 +18,16 @@
     <InvariantGlobalization>true</InvariantGlobalization>
     <AssemblyTitle>NexKVM</AssemblyTitle>
     <Product>NexKVM</Product>
+    <Company>AlterLoom</Company>
     <Version>2.0.0</Version>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
   </PropertyGroup>
 
   <ItemGroup>
     <EmbeddedResource Include="assets\NexKVM.ico" LogicalName="NexKVM.ico" />
+    <EmbeddedResource Include="assets\icon.png" LogicalName="NexKVM.icon.png" />
+    <EmbeddedResource Include="assets\fonts\*.ttf" LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="assets\fonts\OFL.txt" LogicalName="IBM-Plex-Mono-OFL.txt" />
   </ItemGroup>
 
 </Project>

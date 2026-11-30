@@ -24,9 +24,14 @@ internal sealed class Card : Panel
     {
         float s = DeviceDpi / 96f;
         e.Graphics.Clear(Parent?.BackColor ?? Theme.Bg);
-        Theme.FillRound(e.Graphics, ClientRectangle, 10 * s, Theme.Surface, Theme.Border);
+        Theme.FillRound(e.Graphics, ClientRectangle, 4 * s, Theme.Surface, Theme.Border);
+        var origin = new Point((int)(19 * s), (int)(10 * s));
+        var title = TextRenderer.MeasureText(e.Graphics, Title, Theme.CardTitle, Size.Empty, TextFormatFlags.NoPadding);
+        float lineY = origin.Y + title.Height / 2f;
+        using var rule = new Pen(Theme.Border);
+        e.Graphics.DrawLine(rule, origin.X + title.Width + 12 * s, lineY, Width - 20 * s, lineY);
         TextRenderer.DrawText(e.Graphics, Title, Theme.CardTitle,
-            new Point((int)(19 * s), (int)(14 * s)), Theme.Text, TextFormatFlags.NoPadding);
+            origin, Theme.Text, TextFormatFlags.NoPadding);
     }
 }
 
@@ -81,16 +86,16 @@ internal sealed class SegmentedControl : Control
         float s = DeviceDpi / 96f;
         var g = e.Graphics;
         g.Clear(Parent?.BackColor ?? Theme.Surface);
-        Theme.FillRound(g, ClientRectangle, 8 * s, Theme.Field, Focused ? Theme.BorderStrong : Theme.Border);
+        Theme.FillRound(g, ClientRectangle, 4 * s, Theme.Bg, Focused ? Theme.Focus : Theme.Border);
 
         float pad = 4 * s, w = (Width - pad * 2) / _items.Length;
         for (int i = 0; i < _items.Length; i++)
         {
             var r = new RectangleF(pad + i * w, pad, w, Height - pad * 2);
             bool sel = i == _selected;
-            if (sel) Theme.FillRound(g, r, 6 * s, Enabled ? Theme.Accent : Theme.BorderStrong);
-            else if (i == _hover && Enabled) Theme.FillRound(g, r, 6 * s, Theme.Surface);
-            Color fg = sel ? Color.White : Enabled ? Theme.Text : Theme.Muted;
+            if (sel) Theme.FillRound(g, r, 2 * s, Enabled ? Theme.Text : Theme.Border);
+            else if (i == _hover && Enabled) Theme.FillRound(g, r, 2 * s, Theme.Field);
+            Color fg = !Enabled ? Theme.Muted : sel ? Theme.OnDark : Theme.Text;
             TextRenderer.DrawText(g, _items[i], sel ? Theme.Strong : Theme.Body, Rectangle.Round(r), fg,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
         }
@@ -126,11 +131,12 @@ internal sealed class AccentButton : Button
         var g = e.Graphics;
         g.Clear(Parent?.BackColor ?? Theme.Bg);
 
-        Color fill, fg = Color.White;
+        Color fill, fg = Theme.Text;
         Color? border = null;
         switch (_kind)
         {
             case ButtonKind.Danger:
+                fg = Theme.Field;
                 fill = _down ? Theme.DangerDown : _hover ? Theme.DangerHover : Theme.Danger; break;
             case ButtonKind.Ghost:
                 fill = _down ? Theme.Border : _hover ? Theme.Blend(Theme.Field, Theme.Border, 0.6f) : Theme.Field;
@@ -140,9 +146,9 @@ internal sealed class AccentButton : Button
         }
         if (!Enabled) { fill = Theme.Border; fg = Theme.Muted; border = null; }
 
-        Theme.FillRound(g, ClientRectangle, 8 * s, fill, border);
+        Theme.FillRound(g, ClientRectangle, 4 * s, fill, border);
         if (Focused && ShowFocusCues)
-            Theme.FillRound(g, RectangleF.Inflate(ClientRectangle, -3 * s, -3 * s), 6 * s, Color.Transparent, Color.FromArgb(120, Color.White));
+            Theme.FillRound(g, RectangleF.Inflate(ClientRectangle, -3 * s, -3 * s), 2 * s, Color.Transparent, fg);
         TextRenderer.DrawText(g, Text, Font, ClientRectangle, fg,
             TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
     }
@@ -170,12 +176,15 @@ internal sealed class ToggleSwitch : CheckBox
         Color on = Enabled ? Theme.Accent : Theme.BorderStrong;
         Theme.FillRound(g, track, th / 2, Checked ? on : Theme.Field, Checked ? on : Theme.BorderStrong);
         float kd = th - 8 * s, kx = Checked ? track.Right - kd - 4 * s : track.X + 4 * s;
-        using (var b = new SolidBrush(Checked ? Color.White : Theme.Muted))
+        using (var b = new SolidBrush(Checked && Enabled ? Theme.Text : Theme.Muted))
             g.FillEllipse(b, kx, ty + 4 * s, kd, kd);
 
-        var textRect = new Rectangle((int)(tw + 12 * s), 0, Width - (int)(tw + 12 * s), Height);
+        int labelX = (int)(tw + 10 * s);
+        var textRect = new Rectangle(labelX, 0, Width - labelX, Height);
         TextRenderer.DrawText(g, Text, Font, textRect, Enabled ? Theme.Text : Theme.Muted,
-            TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
+            TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+        if (Focused && ShowFocusCues)
+            ControlPaint.DrawFocusRectangle(g, textRect, Theme.Focus, Theme.Surface);
     }
 }
 
@@ -220,19 +229,20 @@ internal sealed class InputBox : Panel
     {
         float s = DeviceDpi / 96f;
         e.Graphics.Clear(Parent?.BackColor ?? Theme.Surface);
-        Theme.FillRound(e.Graphics, ClientRectangle, 8 * s, Theme.Field,
-            Box.Focused && !Box.ReadOnly ? Theme.Accent : Theme.Border);
+        Theme.FillRound(e.Graphics, ClientRectangle, 4 * s, Theme.Field,
+            Box.Focused && !Box.ReadOnly ? Theme.Focus : Theme.BorderStrong);
     }
 }
 
 /// <summary>Small rounded badge: a coloured dot and a status phrase.</summary>
 internal sealed class StatusPill : Control
 {
-    private Color _color = Theme.Muted;
+    private Color _color = Theme.MutedOnDark;
 
     public StatusPill()
     {
         DoubleBuffered = true;
+        BackColor = Theme.Text;
         Font = Theme.Strong;
     }
 
@@ -252,7 +262,7 @@ internal sealed class StatusPill : Control
     {
         float s = DeviceDpi / 96f;
         var g = e.Graphics;
-        Color back = Parent?.BackColor ?? Theme.Bg;
+        Color back = BackColor;
         g.Clear(back);
         Theme.FillRound(g, ClientRectangle, Height / 2f, Theme.Blend(back, _color, 0.14f), Theme.Blend(back, _color, 0.35f));
         float d = 8 * s;
