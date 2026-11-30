@@ -5,7 +5,7 @@
 <h1 align="center">NexKVM</h1>
 
 <p align="center">
-  <b>One mouse and keyboard for two Windows PCs, over your local network.</b><br>
+  <b>One mouse and keyboard for two Windows PCs -  over your local network.</b><br>
   Move the pointer off the edge of one screen and carry on working on the other.
 </p>
 
